@@ -1,0 +1,261 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   NaijaStyleHub — design tokens
+
+   Brand colour: #7C3AED ("Naija Violet"), Tailwind's violet-600.
+   Every other brand value here is a tint or shade of that single hue,
+   so the identity stays one colour rather than six competing purples.
+
+   Rule: components use the SEMANTIC tokens (--primary, --border, ...).
+   The --brand-* ramp exists so semantics can be re-pointed in one place.
+   ============================================================ */
+
+:root {
+  /* ---------- Brand ramp (violet) ---------- */
+  --brand-50: #f5f3ff;
+  --brand-100: #ede9fe;
+  --brand-200: #ddd6fe;
+  --brand-300: #c4b5fd;
+  --brand-400: #a78bfa;
+  --brand-500: #8b5cf6;
+  --brand-600: #7c3aed; /* ← the brand */
+  --brand-700: #6d28d9;
+  --brand-800: #5b21b6;
+  --brand-900: #4c1d95;
+  --brand-950: #2e1065;
+
+  /* Single highlight hue, one step warmer than the ramp. Used sparingly:
+     sale badges, active nav, focus accents. */
+  --highlight: #a855f7;
+  --highlight-soft: #f3e8ff;
+
+  /* ---------- Surfaces ---------- */
+  --background: #faf5ff;
+  --foreground: #1e1b4b;
+
+  --card: #ffffff;
+  --card-foreground: #1e1b4b;
+
+  --popover: #ffffff;
+  --popover-foreground: #1e1b4b;
+
+  /* ---------- Semantic ---------- */
+  --primary: #7c3aed;
+  --primary-hover: #6d28d9;
+  --primary-active: #5b21b6;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f5f3ff;
+  --secondary-foreground: #5b21b6;
+
+  --muted: #f3f0fd;
+  --muted-foreground: #6d6a93;
+
+  --accent: #a855f7;
+  --accent-foreground: #ffffff;
+
+  --border: #e9e2fb;
+  --input: #e0d8f8;
+  --ring: #8b5cf6;
+
+  /* ---------- Status ----------
+     Success borrows the green of the Nigerian flag (#008751) rather than a
+     generic emerald, so confirmations feel local. */
+  --success: #008751;
+  --success-foreground: #ffffff;
+  --success-soft: #e3f5eb;
+
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fef3e2;
+
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fdeaea;
+
+  --info: #2563eb;
+  --info-foreground: #ffffff;
+  --info-soft: #e8effd;
+
+  /* ---------- Shape ---------- */
+  --radius: 0.75rem;
+
+  /* Shadows are tinted with the brand hue instead of neutral black, which
+     keeps elevation from looking grey against the violet background. */
+  --shadow-brand-sm: 0 1px 2px 0 rgb(76 29 149 / 0.06);
+  --shadow-brand: 0 4px 16px -2px rgb(76 29 149 / 0.1);
+  --shadow-brand-lg: 0 12px 32px -8px rgb(76 29 149 / 0.18);
+  --shadow-brand-glow: 0 0 0 1px rgb(124 58 237 / 0.1), 0 8px 24px -6px rgb(124 58 237 / 0.35);
+}
+
+.dark {
+  --background: #14102b;
+  --foreground: #ede9fe;
+
+  --card: #1c1740;
+  --card-foreground: #ede9fe;
+
+  --popover: #1c1740;
+  --popover-foreground: #ede9fe;
+
+  /* Lifted one step off the brand so it keeps contrast on a dark surface. */
+  --primary: #8b5cf6;
+  --primary-hover: #a78bfa;
+  --primary-active: #7c3aed;
+  --primary-foreground: #ffffff;
+
+  --secondary: #272151;
+  --secondary-foreground: #ddd6fe;
+
+  --muted: #241f4a;
+  --muted-foreground: #a49dcd;
+
+  --accent: #c084fc;
+  --accent-foreground: #14102b;
+
+  --border: #322a63;
+  --input: #3a3172;
+  --ring: #a855f7;
+
+  --highlight: #c084fc;
+  --highlight-soft: #2c2359;
+
+  --success: #17a463;
+  --success-soft: #10301f;
+  --warning: #f59e0b;
+  --warning-soft: #332208;
+  --destructive: #f87171;
+  --destructive-soft: #3a1414;
+  --info: #60a5fa;
+  --info-soft: #12244a;
+}
+
+@theme inline {
+  /* Brand ramp → bg-brand-600, text-brand-800, ... */
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+
+  /* Semantic → bg-primary, border-border, text-muted-foreground, ... */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 12px);
+
+  --shadow-brand-sm: var(--shadow-brand-sm);
+  --shadow-brand: var(--shadow-brand);
+  --shadow-brand-lg: var(--shadow-brand-lg);
+  --shadow-brand-glow: var(--shadow-brand-glow);
+
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), var(--font-plus-jakarta), sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+
+  /* One consistent focus ring everywhere, so keyboard navigation is never
+     invisible on a custom-styled control. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  ::selection {
+    background-color: var(--brand-200);
+    color: var(--brand-950);
+  }
+}
+
+@layer utilities {
+  /* The signature brand gradient: brand → highlight. */
+  .bg-brand-gradient {
+    background-image: linear-gradient(
+      135deg,
+      var(--brand-700) 0%,
+      var(--brand-600) 45%,
+      var(--highlight) 100%
+    );
+  }
+
+  .text-brand-gradient {
+    background-image: linear-gradient(
+      120deg,
+      var(--brand-700) 0%,
+      var(--highlight) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

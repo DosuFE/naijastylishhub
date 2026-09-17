@@ -54,3 +54,7 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# HP-8.4A benchmark artifacts
+/scripts/hp84-benchmark-anchors.json
+hp84-audit-output.txt

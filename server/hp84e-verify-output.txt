@@ -1,0 +1,151 @@
+HP-8.4E VERIFICATION
+
+=== INDEX INVENTORY ===
+pg_trgm: true
+[
+  {
+    "relname": "idx_products_active_created_at_id",
+    "size": "3392 kB",
+    "method": "btree",
+    "def": "CREATE INDEX idx_products_active_created_at_id ON public.products USING btree (\"createdAt\" DESC, id DESC) WHERE (status = 'active'::products_status_enum)"
+  },
+  {
+    "relname": "idx_products_description_trgm",
+    "size": "7456 kB",
+    "method": "gin",
+    "def": "CREATE INDEX idx_products_description_trgm ON public.products USING gin (description gin_trgm_ops)"
+  },
+  {
+    "relname": "idx_products_name_trgm",
+    "size": "4264 kB",
+    "method": "gin",
+    "def": "CREATE INDEX idx_products_name_trgm ON public.products USING gin (name gin_trgm_ops)"
+  },
+  {
+    "relname": "idx_products_short_description_trgm",
+    "size": "6496 kB",
+    "method": "gin",
+    "def": "CREATE INDEX idx_products_short_description_trgm ON public.products USING gin (\"shortDescription\" gin_trgm_ops)"
+  }
+]
+=== EXPLAIN ===
+{
+  "label": "default catalog",
+  "executionMs": 13.885,
+  "indexes": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "snippet": "Limit  (cost=0.98..10.18 rows=12 width=24) (actual time=1.517..13.025 rows=12.00 loops=1)\n  Buffers: shared hit=61 read=26 dirtied=19\n  ->  Unique  (cost=0.98..53490.12 rows=69753 width=24) (actual time=1.515..13.019 rows=12.00 loops=1)\n        Buffers: shared hit=61 read=26 dirtied=19\n        ->  Nested Loop  (cost=0.98..53141.36 rows=69753 width=24) (actual time=1.515..13.007 rows=12.00 loops=1)\n              Buffers: shared hit=61 read=26 dirtied=19"
+}
+
+{
+  "label": "category descendants",
+  "executionMs": 1.124,
+  "indexes": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "snippet": "Limit  (cost=1.99..14.90 rows=12 width=24) (actual time=0.045..1.070 rows=12.00 loops=1)\n  Buffers: shared hit=85 read=1 dirtied=4\n  ->  Unique  (cost=1.99..41305.59 rows=38374 width=24) (actual time=0.044..1.067 rows=12.00 loops=1)\n        Buffers: shared hit=85 read=1 dirtied=4\n        ->  Nested Loop  (cost=1.99..41113.72 rows=38374 width=24) (actual time=0.044..1.062 rows=12.00 loops=1)\n              Buffers: shared hit=85 read=1 dirtied=4"
+}
+
+{
+  "label": "inStockOnly",
+  "executionMs": 0.301,
+  "indexes": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "snippet": "Limit  (cost=0.98..19.16 rows=12 width=24) (actual time=0.031..0.248 rows=12.00 loops=1)\n  Buffers: shared hit=88 read=1\n  ->  Unique  (cost=0.98..35227.52 rows=23251 width=24) (actual time=0.030..0.246 rows=12.00 loops=1)\n        Buffers: shared hit=88 read=1\n        ->  Nested Loop  (cost=0.98..35111.26 rows=23251 width=24) (actual time=0.029..0.241 rows=12.00 loops=1)\n              Buffers: shared hit=88 read=1"
+}
+
+{
+  "label": "featured",
+  "executionMs": 3.719,
+  "indexes": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "snippet": "Limit  (cost=0.98..110.25 rows=12 width=24) (actual time=0.034..3.657 rows=12.00 loops=1)\n  Buffers: shared hit=206 read=5 dirtied=7\n  ->  Unique  (cost=0.98..26653.20 rows=2927 width=24) (actual time=0.033..3.652 rows=12.00 loops=1)\n        Buffers: shared hit=206 read=5 dirtied=7\n        ->  Nested Loop  (cost=0.98..26638.57 rows=2927 width=24) (actual time=0.033..3.644 rows=12.00 loops=1)\n              Buffers: shared hit=206 read=5 dirtied=7"
+}
+
+{
+  "label": "search LIMIT 12 agbada",
+  "executionMs": 0.991,
+  "indexes": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "snippet": "Limit  (cost=0.98..15.39 rows=12 width=24) (actual time=0.037..0.936 rows=12.00 loops=1)\n  Buffers: shared hit=112 read=1 dirtied=1\n  ->  Unique  (cost=0.98..39212.70 rows=32640 width=24) (actual time=0.036..0.932 rows=12.00 loops=1)\n        Buffers: shared hit=112 read=1 dirtied=1\n        ->  Nested Loop  (cost=0.98..39049.50 rows=32640 width=24) (actual time=0.036..0.928 rows=12.00 loops=1)\n              Buffers: shared hit=112 read=1 dirtied=1"
+}
+
+{
+  "label": "search COUNT agbada",
+  "executionMs": 55.711,
+  "indexes": [
+    "idx_products_name_trgm",
+    "idx_products_short_description_trgm",
+    "idx_products_description_trgm"
+  ],
+  "snippet": "Aggregate  (cost=7349.34..7349.35 rows=1 width=4) (actual time=55.610..55.615 rows=1.00 loops=1)\n  Buffers: shared hit=5643 read=17 dirtied=17\n  ->  Hash Join  (cost=567.16..7267.74 rows=32640 width=0) (actual time=14.730..53.214 rows=37568.00 loops=1)\n        Hash Cond: (product.\"categoryId\" = category.id)\n        Buffers: shared hit=5643 read=17 dirtied=17\n        ->  Hash Left Join  (cost=527.16..7141.60 rows=32640 width=16) (actual time=14.490..46.328 rows=37568.00 loops=1)"
+}
+
+{
+  "label": "search LIMIT 12 ankara",
+  "executionMs": 0.254,
+  "indexes": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "snippet": "Limit  (cost=0.98..17.14 rows=12 width=24) (actual time=0.035..0.192 rows=12.00 loops=1)\n  Buffers: shared hit=109\n  ->  Unique  (cost=0.98..37193.60 rows=27615 width=24) (actual time=0.034..0.190 rows=12.00 loops=1)\n        Buffers: shared hit=109\n        ->  Nested Loop  (cost=0.98..37055.53 rows=27615 width=24) (actual time=0.034..0.181 rows=12.00 loops=1)\n              Buffers: shared hit=109"
+}
+
+{
+  "label": "search COUNT ankara",
+  "executionMs": 35.927,
+  "indexes": [
+    "idx_products_name_trgm",
+    "idx_products_short_description_trgm",
+    "idx_products_description_trgm"
+  ],
+  "snippet": "Aggregate  (cost=7204.03..7204.04 rows=1 width=4) (actual time=35.846..35.851 rows=1.00 loops=1)\n  Buffers: shared hit=5647\n  ->  Hash Join  (cost=529.62..7134.99 rows=27615 width=0) (actual time=6.757..34.229 rows=23805.00 loops=1)\n        Hash Cond: (product.\"categoryId\" = category.id)\n        Buffers: shared hit=5647\n        ->  Hash Left Join  (cost=489.62..7022.11 rows=27615 width=16) (actual time=6.516..29.898 rows=23805.00 loops=1)"
+}
+
+{
+  "label": "search LIMIT 12 rare",
+  "executionMs": 2.438,
+  "indexes": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "snippet": "Limit  (cost=0.97..230.97 rows=12 width=24) (actual time=0.185..2.343 rows=12.00 loops=1)\n  Buffers: shared hit=948 read=4 dirtied=2\n  ->  Unique  (cost=0.97..26891.55 rows=1403 width=24) (actual time=0.184..2.339 rows=12.00 loops=1)\n        Buffers: shared hit=948 read=4 dirtied=2\n        ->  Nested Loop  (cost=0.97..26884.54 rows=1403 width=24) (actual time=0.182..2.333 rows=12.00 loops=1)\n              Buffers: shared hit=948 read=4 dirtied=2"
+}
+
+{
+  "label": "search COUNT rare",
+  "executionMs": 4.16,
+  "indexes": [
+    "idx_products_name_trgm",
+    "idx_products_short_description_trgm",
+    "idx_products_description_trgm"
+  ],
+  "snippet": "Aggregate  (cost=4625.78..4625.79 rows=1 width=4) (actual time=4.079..4.083 rows=1.00 loops=1)\n  Buffers: shared hit=1077\n  ->  Hash Join  (cost=588.35..4622.27 rows=1403 width=0) (actual time=2.090..4.016 rows=798.00 loops=1)\n        Hash Cond: (product.\"categoryId\" = category.id)\n        Buffers: shared hit=1077\n        ->  Hash Left Join  (cost=548.35..4578.57 rows=1403 width=16) (actual time=1.850..3.599 rows=798.00 loops=1)"
+}
+
+{
+  "label": "price + createdAt",
+  "executionMs": 0.247,
+  "indexes": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "snippet": "Limit  (cost=0.97..896.56 rows=12 width=24) (actual time=0.037..0.185 rows=12.00 loops=1)\n  Buffers: shared hit=120 dirtied=1\n  ->  Unique  (cost=0.97..25973.07 rows=348 width=24) (actual time=0.036..0.183 rows=12.00 loops=1)\n        Buffers: shared hit=120 dirtied=1\n        ->  Nested Loop  (cost=0.97..25971.33 rows=348 width=24) (actual time=0.035..0.178 rows=12.00 loops=1)\n              Buffers: shared hit=120 dirtied=1"
+}

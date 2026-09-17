@@ -1,0 +1,22 @@
+- **`unoptimized: true`** on all images
+---
+2. Remove `unoptimized` once domains configured
+---
+| **HP-5** | Image config + remove `unoptimized` |
+---
+- **`next.config.ts` has no `images.remotePatterns`** — remote CDN URLs may fail without config
+---
+1. Configure `images.remotePatterns` for product CDN domain(s)
+---
+| **HP-5** | Image config + remove `unoptimized` |
+---
+The NaijaStyleHub home page is **~70% built** with solid marketplace patterns: hero, category discovery, product shelves, seller promo, trust band, purple brand system, and catalog API integration. The highest-value next work is **architectural hardening** (SSR prefetch, unified category source, mobile nav, image optimization, SEO metadata) rather than rebuilding from scratch.
+---
+- **`next.config.ts` has no `images.remotePatterns`** — remote CDN URLs may fail without config
+---
+| `ProductMedia` | `next/image` + fallback swatch thumbnail |
+---
+- `ProductMedia` uses `next/image` with `fill`, responsive `sizes`, `priority` for above-fold cards
+---
+| `ProductMedia` | Image error state |
+---

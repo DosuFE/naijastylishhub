@@ -1,0 +1,530 @@
+HP-8.4D READ-ONLY INVESTIGATION
+
+=== D5 INDEX SIZES ===
+{
+  "table": {
+    "table_size": "43 MB",
+    "table_bytes": "45236224"
+  },
+  "hp84_indexes": [
+    {
+      "index_name": "idx_products_description_trgm",
+      "index_size": "7456 kB",
+      "index_bytes": "7634944"
+    },
+    {
+      "index_name": "idx_products_short_description_trgm",
+      "index_size": "6496 kB",
+      "index_bytes": "6651904"
+    },
+    {
+      "index_name": "idx_products_name_trgm",
+      "index_size": "4264 kB",
+      "index_bytes": "4366336"
+    },
+    {
+      "index_name": "idx_products_active_created_at_id",
+      "index_size": "3392 kB",
+      "index_bytes": "3473408"
+    },
+    {
+      "index_name": "idx_products_price",
+      "index_size": "2616 kB",
+      "index_bytes": "2678784"
+    },
+    {
+      "index_name": "idx_products_effective_price_active",
+      "index_size": "1880 kB",
+      "index_bytes": "1925120"
+    }
+  ],
+  "hp84_total_bytes": 26730496,
+  "hp84_total_pretty": "25.5 MB"
+}
+
+=== D1 EFFECTIVE PRICE ===
+=== D2 SEARCH / pg_trgm ===
+=== D4 createdAt INDEX REGRESSION ===
+--- D1-A Audit sortBy=basePrice ---
+{
+  "label": "D1-A Audit sortBy=basePrice",
+  "planningMs": 53.37,
+  "executionMs": 892.599,
+  "indexUsed": [
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 61911,
+  "buffersHit": 56575,
+  "buffersRead": 5765,
+  "planSnippet": "Limit  (cost=75.94..975.05 rows=12 width=22) (actual time=892.432..892.439 rows=12.00 loops=1)\n        ->  Incremental Sort  (cost=75.94..26148.28 rows=348 width=22) (actual time=892.429..892.431 rows=12.00 loops=1)\n              Sort Key: product.\"basePrice\" DESC, product.id DESC\n              Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB\n                          Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                          ->  Index Scan Backward using idx_products_price on products product  (cost=0.29..25646.22 rows=425 width=54) (actual time=866.687..871.444 rows=33.00 loops=1)\n                                Filter: ((COALESCE(\"discountPrice\", \"basePrice\") >= '50000'::numeric) AND (COALESCE(\"discountPrice\", \"basePrice\") <= '150000'::numeric) AND (status = 'active'::products_status_enum))\n                                Rows Removed by Filter: 61911"
+}
+
+--- D1-A2 Production default sortBy=createdAt + price ---
+{
+  "label": "D1-A2 Production default sortBy=createdAt + price",
+  "planningMs": 5.378,
+  "executionMs": 6.295,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 36,
+  "buffersHit": 113,
+  "buffersRead": 7,
+  "planSnippet": "Limit  (cost=0.97..896.56 rows=12 width=24) (actual time=1.454..4.398 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25484.93 rows=425 width=56) (actual time=1.424..1.511 rows=12.00 loops=1)\n                          Filter: ((COALESCE(\"discountPrice\", \"basePrice\") >= '50000'::numeric) AND (COALESCE(\"discountPrice\", \"basePrice\") <= '150000'::numeric))\n                          Rows Removed by Filter: 36\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.67 rows=1 width=20) (actual time=0.185..0.185 rows=0.92 loops=12)\n              ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.57 rows=1 width=16) (actual time=0.051..0.051 rows=1.00 loops=12)\n                    Filter: \"isActive\""
+}
+
+--- D1-D basePrice filter only ---
+{
+  "label": "D1-D basePrice filter only",
+  "planningMs": 3.825,
+  "executionMs": 8.533,
+  "indexUsed": [
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 3,
+  "buffersHit": 209,
+  "buffersRead": 12,
+  "planSnippet": "Limit  (cost=2.89..27.83 rows=12 width=22) (actual time=8.451..8.457 rows=12.00 loops=1)\n        ->  Incremental Sort  (cost=2.89..29502.16 rows=14228 width=22) (actual time=8.448..8.450 rows=12.00 loops=1)\n              Sort Key: product.\"basePrice\" DESC, product.id DESC\n              Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB\n                          Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                          ->  Index Scan Backward using idx_products_price on products product  (cost=0.29..22815.13 rows=17352 width=54) (actual time=0.791..0.888 rows=33.00 loops=1)\n                                Filter: (status = 'active'::products_status_enum)\n                                Rows Removed by Filter: 3"
+}
+
+--- D1-B Hypothetical effective-price sort index (txn) ---
+{
+  "label": "D1-B Hypothetical effective-price sort index (txn)",
+  "planningMs": 4.5,
+  "executionMs": 0.212,
+  "indexUsed": [
+    "_hp84d_hypo_effective_price_sort",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": null,
+  "buffersHit": 75,
+  "buffersRead": 3,
+  "planSnippet": "Limit  (cost=0.97..75.04 rows=12 width=34) (actual time=0.085..0.161 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using _hp84d_hypo_effective_price_sort on products product  (cost=0.42..1660.92 rows=425 width=60) (actual time=0.069..0.087 rows=12.00 loops=1)\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.67 rows=1 width=20) (actual time=0.002..0.002 rows=0.75 loops=12)\n              ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.57 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=12)\n                    Filter: \"isActive\""
+}
+
+--- D1-C ORDER BY effective price (existing indexes only) ---
+{
+  "label": "D1-C ORDER BY effective price (existing indexes only)",
+  "planningMs": 3.74,
+  "executionMs": 2.07,
+  "indexUsed": [
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": null,
+  "buffersHit": 218,
+  "buffersRead": 3,
+  "planSnippet": "Limit  (cost=7.01..81.27 rows=12 width=34) (actual time=2.012..2.018 rows=12.00 loops=1)\n        ->  Incremental Sort  (cost=7.01..2158.85 rows=348 width=34) (actual time=2.010..2.012 rows=12.00 loops=1)\n              Sort Key: (COALESCE(product.\"discountPrice\", product.\"basePrice\")) DESC, product.id DESC\n              Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB\n                          Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                          ->  Index Scan Backward using idx_products_effective_price_active on products product  (cost=0.29..1656.79 rows=425 width=60) (actual time=1.188..1.239 rows=33.00 loops=1)\n                          ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.67 rows=1 width=20) (actual time=0.002..0.002 rows=0.88 loops=33)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.57 rows=1 width=16) (actual time=0.019..0.019 rows=1.00 loops=33)"
+}
+
+--- D1-Count effective price matches ---
+{
+  "label": "D1-Count effective price matches",
+  "planningMs": 4.245,
+  "executionMs": 43.695,
+  "indexUsed": [
+    "idx_products_effective_price_active"
+  ],
+  "scanTypes": [
+    "Seq Scan on designers",
+    "Seq Scan on categories"
+  ],
+  "rowsReturned": null,
+  "rowsRemovedByFilter": null,
+  "buffersHit": 5402,
+  "buffersRead": 55,
+  "planSnippet": "              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Bitmap Heap Scan on products product  (cost=12.65..1324.93 rows=425 width=32) (actual time=23.697..31.267 rows=17419.00 loops=1)\n                    ->  Bitmap Index Scan on idx_products_effective_price_active  (cost=0.00..12.54 rows=425 width=0) (actual time=23.137..23.137 rows=17419.00 loops=1)\n                    ->  Seq Scan on designers designer  (cost=0.00..43.00 rows=1000 width=20) (actual time=0.015..2.173 rows=1000.00 loops=1)\n              ->  Seq Scan on categories category  (cost=0.00..30.00 rows=800 width=16) (actual time=0.011..0.755 rows=800.00 loops=1)\n                    Filter: \"isActive\""
+}
+
+--- D2-agbada-D production LIMIT 12 ---
+{
+  "label": "D2-agbada-D production LIMIT 12",
+  "planningMs": 8.928,
+  "executionMs": 0.25,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 26,
+  "buffersHit": 113,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.98..15.39 rows=12 width=24) (actual time=0.045..0.186 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25697.60 rows=39807 width=56) (actual time=0.023..0.102 rows=12.00 loops=1)\n                          Filter: (((name)::text ~~* '%agbada%'::text) OR ((\"shortDescription\")::text ~~* '%agbada%'::text) OR (description ~~* '%agbada%'::text))\n                          Rows Removed by Filter: 26\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.002..0.002 rows=1.00 loops=12)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.30 rows=1 width=16) (actual time=0.003..0.003 rows=1.00 loops=12)\n                          Filter: \"isActive\""
+}
+
+--- D2-agbada-A no ORDER BY LIMIT 12 ---
+{
+  "label": "D2-agbada-A no ORDER BY LIMIT 12",
+  "planningMs": 20.797,
+  "executionMs": 0.236,
+  "indexUsed": [
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [
+    "Seq Scan on products"
+  ],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 30,
+  "buffersHit": 73,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.56..8.23 rows=12 width=16) (actual time=0.051..0.173 rows=12.00 loops=1)\n              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Seq Scan on products product  (cost=0.00..7522.00 rows=39807 width=48) (actual time=0.022..0.055 rows=12.00 loops=1)\n                    Filter: ((status = 'active'::products_status_enum) AND (((name)::text ~~* '%agbada%'::text) OR ((\"shortDescription\")::text ~~* '%agbada%'::text) OR (description ~~* '%agbada%'::text)))\n                    Rows Removed by Filter: 30\n              ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.003..0.003 rows=0.92 loops=12)\n              ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.30 rows=1 width=16) (actual time=0.005..0.005 rows=1.00 loops=12)\n                    Filter: \"isActive\""
+}
+
+--- D2-agbada-B LIMIT 5000 createdAt ---
+{
+  "label": "D2-agbada-B LIMIT 5000 createdAt",
+  "planningMs": 3.575,
+  "executionMs": 59.992,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 5000,
+  "rowsRemovedByFilter": 6233,
+  "buffersHit": 27036,
+  "buffersRead": 55,
+  "planSnippet": "Limit  (cost=0.98..6007.67 rows=5000 width=24) (actual time=0.041..59.659 rows=5000.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25697.60 rows=39807 width=56) (actual time=0.023..46.303 rows=5000.00 loops=1)\n                          Filter: (((name)::text ~~* '%agbada%'::text) OR ((\"shortDescription\")::text ~~* '%agbada%'::text) OR (description ~~* '%agbada%'::text))\n                          Rows Removed by Filter: 6233\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.001..0.001 rows=0.89 loops=5000)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.30 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=794)\n                          Filter: \"isActive\""
+}
+
+--- D2-agbada-C count all ---
+{
+  "label": "D2-agbada-C count all",
+  "planningMs": 4.404,
+  "executionMs": 89.42,
+  "indexUsed": [
+    "idx_products_name_trgm",
+    "idx_products_short_description_trgm",
+    "idx_products_description_trgm"
+  ],
+  "scanTypes": [
+    "Seq Scan on designers",
+    "Seq Scan on categories"
+  ],
+  "rowsReturned": null,
+  "rowsRemovedByFilter": 6654,
+  "buffersHit": 5604,
+  "buffersRead": 56,
+  "planSnippet": "              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Bitmap Heap Scan on products product  (cost=471.66..6981.12 rows=39807 width=32) (actual time=45.029..69.682 rows=37568.00 loops=1)\n                    Filter: (status = 'active'::products_status_enum)\n                    Rows Removed by Filter: 6654\n                    ->  BitmapOr  (cost=471.66..471.66 rows=49373 width=0) (actual time=44.411..44.413 rows=0.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_name_trgm  (cost=0.00..317.90 rows=43434 width=0) (actual time=33.316..33.317 rows=44222.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_short_description_trgm  (cost=0.00..76.77 rows=5933 width=0) (actual time=8.633..8.633 rows=5973.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_description_trgm  (cost=0.00..47.13 rows=6 width=0) (actual time=2.459..2.459 rows=0.00 loops=1)"
+}
+
+--- D2-agbada-name-only count ---
+{
+  "label": "D2-agbada-name-only count",
+  "planningMs": 3.62,
+  "executionMs": 48.707,
+  "indexUsed": [
+    "idx_products_name_trgm"
+  ],
+  "scanTypes": [
+    "Seq Scan on designers",
+    "Seq Scan on categories"
+  ],
+  "rowsReturned": null,
+  "rowsRemovedByFilter": 6654,
+  "buffersHit": 5627,
+  "buffersRead": null,
+  "planSnippet": "              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Bitmap Heap Scan on products product  (cost=327.14..6500.65 rows=36950 width=32) (actual time=5.789..30.519 rows=37568.00 loops=1)\n                    Filter: (status = 'active'::products_status_enum)\n                    Rows Removed by Filter: 6654\n                    ->  Bitmap Index Scan on idx_products_name_trgm  (cost=0.00..317.90 rows=43434 width=0) (actual time=5.199..5.199 rows=44222.00 loops=1)\n                    ->  Seq Scan on designers designer  (cost=0.00..43.00 rows=1000 width=20) (actual time=0.007..0.162 rows=1000.00 loops=1)\n              ->  Seq Scan on categories category  (cost=0.00..30.00 rows=800 width=16) (actual time=0.013..0.142 rows=800.00 loops=1)\n                    Filter: \"isActive\""
+}
+
+--- D2-ankara-D production LIMIT 12 ---
+{
+  "label": "D2-ankara-D production LIMIT 12",
+  "planningMs": 4.81,
+  "executionMs": 0.269,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 25,
+  "buffersHit": 109,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.98..17.14 rows=12 width=24) (actual time=0.048..0.197 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25697.60 rows=33679 width=56) (actual time=0.027..0.110 rows=12.00 loops=1)\n                          Filter: (((name)::text ~~* '%ankara%'::text) OR ((\"shortDescription\")::text ~~* '%ankara%'::text) OR (description ~~* '%ankara%'::text))\n                          Rows Removed by Filter: 25\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.002..0.002 rows=0.92 loops=12)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.30 rows=1 width=16) (actual time=0.003..0.003 rows=1.00 loops=12)\n                          Filter: \"isActive\""
+}
+
+--- D2-ankara-A no ORDER BY LIMIT 12 ---
+{
+  "label": "D2-ankara-A no ORDER BY LIMIT 12",
+  "planningMs": 3.719,
+  "executionMs": 0.197,
+  "indexUsed": [
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [
+    "Seq Scan on products"
+  ],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 47,
+  "buffersHit": 77,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.56..8.76 rows=12 width=16) (actual time=0.044..0.145 rows=12.00 loops=1)\n              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Seq Scan on products product  (cost=0.00..7522.00 rows=33679 width=48) (actual time=0.024..0.067 rows=12.00 loops=1)\n                    Filter: ((status = 'active'::products_status_enum) AND (((name)::text ~~* '%ankara%'::text) OR ((\"shortDescription\")::text ~~* '%ankara%'::text) OR (description ~~* '%ankara%'::text)))\n                    Rows Removed by Filter: 47\n              ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.002..0.002 rows=1.00 loops=12)\n              ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.30 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=12)\n                    Filter: \"isActive\""
+}
+
+--- D2-ankara-B LIMIT 5000 createdAt ---
+{
+  "label": "D2-ankara-B LIMIT 5000 createdAt",
+  "planningMs": 4.261,
+  "executionMs": 63.163,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 5000,
+  "rowsRemovedByFilter": 13285,
+  "buffersHit": 34162,
+  "buffersRead": 35,
+  "planSnippet": "Limit  (cost=0.98..6735.11 rows=5000 width=24) (actual time=0.039..62.817 rows=5000.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25697.60 rows=33679 width=56) (actual time=0.020..49.893 rows=5000.00 loops=1)\n                          Filter: (((name)::text ~~* '%ankara%'::text) OR ((\"shortDescription\")::text ~~* '%ankara%'::text) OR (description ~~* '%ankara%'::text))\n                          Rows Removed by Filter: 13285\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.001..0.001 rows=0.90 loops=5000)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.30 rows=1 width=16) (actual time=0.001..0.001 rows=1.00 loops=788)\n                          Filter: \"isActive\""
+}
+
+--- D2-ankara-C count all ---
+{
+  "label": "D2-ankara-C count all",
+  "planningMs": 3.722,
+  "executionMs": 64.108,
+  "indexUsed": [
+    "idx_products_name_trgm",
+    "idx_products_short_description_trgm",
+    "idx_products_description_trgm"
+  ],
+  "scanTypes": [
+    "Seq Scan on designers",
+    "Seq Scan on categories"
+  ],
+  "rowsReturned": null,
+  "rowsRemovedByFilter": 4253,
+  "buffersHit": 5593,
+  "buffersRead": 54,
+  "planSnippet": "              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Bitmap Heap Scan on products product  (cost=434.12..6877.80 rows=33679 width=32) (actual time=33.080..52.510 rows=23805.00 loops=1)\n                    Filter: (status = 'active'::products_status_enum)\n                    Rows Removed by Filter: 4253\n                    ->  BitmapOr  (cost=434.12..434.12 rows=46084 width=0) (actual time=32.504..32.505 rows=0.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_name_trgm  (cost=0.00..168.74 rows=20202 width=0) (actual time=14.447..14.447 rows=19943.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_short_description_trgm  (cost=0.00..139.14 rows=15933 width=0) (actual time=10.488..10.488 rows=16204.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_description_trgm  (cost=0.00..100.98 rows=9949 width=0) (actual time=7.566..7.566 rows=10111.00 loops=1)"
+}
+
+--- D2-ankara-name-only count ---
+{
+  "label": "D2-ankara-name-only count",
+  "planningMs": 3.505,
+  "executionMs": 30.719,
+  "indexUsed": [
+    "idx_products_name_trgm"
+  ],
+  "scanTypes": [
+    "Seq Scan on designers",
+    "Seq Scan on categories"
+  ],
+  "rowsReturned": null,
+  "rowsRemovedByFilter": 2995,
+  "buffersHit": 5521,
+  "buffersRead": null,
+  "planSnippet": "              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Bitmap Heap Scan on products product  (cost=173.04..5998.07 rows=17186 width=32) (actual time=3.216..22.033 rows=16948.00 loops=1)\n                    Filter: (status = 'active'::products_status_enum)\n                    Rows Removed by Filter: 2995\n                    ->  Bitmap Index Scan on idx_products_name_trgm  (cost=0.00..168.74 rows=20202 width=0) (actual time=2.554..2.554 rows=19943.00 loops=1)\n                    ->  Seq Scan on designers designer  (cost=0.00..43.00 rows=1000 width=20) (actual time=0.008..0.163 rows=1000.00 loops=1)\n              ->  Seq Scan on categories category  (cost=0.00..30.00 rows=800 width=16) (actual time=0.013..0.141 rows=800.00 loops=1)\n                    Filter: \"isActive\""
+}
+
+--- D2-rare-D production LIMIT 12 ---
+{
+  "label": "D2-rare-D production LIMIT 12",
+  "planningMs": 3.902,
+  "executionMs": 1.956,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 867,
+  "buffersHit": 952,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.97..230.97 rows=12 width=24) (actual time=0.138..1.901 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25697.60 rows=1711 width=56) (actual time=0.121..1.817 rows=12.00 loops=1)\n                          Filter: (((name)::text ~~* '%hp84-rare-brocade%'::text) OR ((\"shortDescription\")::text ~~* '%hp84-rare-brocade%'::text) OR (description ~~* '%hp84-rare-brocade%'::text))\n                          Rows Removed by Filter: 867\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.39 rows=1 width=20) (actual time=0.002..0.002 rows=0.83 loops=12)\n              ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.36 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=12)\n                    Filter: \"isActive\""
+}
+
+--- D2-rare-A no ORDER BY LIMIT 12 ---
+{
+  "label": "D2-rare-A no ORDER BY LIMIT 12",
+  "planningMs": 4.248,
+  "executionMs": 1.422,
+  "indexUsed": [
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [
+    "Seq Scan on products"
+  ],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 1384,
+  "buffersHit": 142,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.56..73.20 rows=12 width=16) (actual time=0.217..1.370 rows=12.00 loops=1)\n              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Seq Scan on products product  (cost=0.00..7522.00 rows=1711 width=48) (actual time=0.196..1.282 rows=12.00 loops=1)\n                    Filter: ((status = 'active'::products_status_enum) AND (((name)::text ~~* '%hp84-rare-brocade%'::text) OR ((\"shortDescription\")::text ~~* '%hp84-rare-brocade%'::text) OR (description ~~* '%hp84-rare-brocade%'::text)))\n                    Rows Removed by Filter: 1384\n              ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.39 rows=1 width=20) (actual time=0.002..0.002 rows=0.83 loops=12)\n              ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.36 rows=1 width=16) (actual time=0.003..0.003 rows=1.00 loops=12)\n                    Filter: \"isActive\""
+}
+
+--- D2-rare-B LIMIT 5000 createdAt ---
+{
+  "label": "D2-rare-B LIMIT 5000 createdAt",
+  "planningMs": 4.084,
+  "executionMs": 31.225,
+  "indexUsed": [
+    "idx_products_name_trgm",
+    "idx_products_short_description_trgm",
+    "idx_products_description_trgm"
+  ],
+  "scanTypes": [
+    "Seq Scan on designers",
+    "Seq Scan on categories"
+  ],
+  "rowsReturned": 1403,
+  "rowsRemovedByFilter": 156,
+  "buffersHit": 1029,
+  "buffersRead": 51,
+  "planSnippet": "Limit  (cost=4695.61..4706.13 rows=1403 width=24) (actual time=30.884..31.102 rows=798.00 loops=1)\n        ->  Sort  (cost=4695.61..4699.12 rows=1403 width=24) (actual time=30.882..30.923 rows=798.00 loops=1)\n              Sort Key: product.\"createdAt\" DESC, product.id DESC\n              Sort Method: quicksort  Memory: 56kB\n                          Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                          ->  Bitmap Heap Scan on products product  (cost=492.85..4518.55 rows=1711 width=56) (actual time=28.138..29.692 rows=798.00 loops=1)\n                                Filter: (status = 'active'::products_status_enum)\n                                Rows Removed by Filter: 156"
+}
+
+--- D2-rare-C count all ---
+{
+  "label": "D2-rare-C count all",
+  "planningMs": 3.557,
+  "executionMs": 4.155,
+  "indexUsed": [
+    "idx_products_name_trgm",
+    "idx_products_short_description_trgm",
+    "idx_products_description_trgm"
+  ],
+  "scanTypes": [
+    "Seq Scan on designers",
+    "Seq Scan on categories"
+  ],
+  "rowsReturned": null,
+  "rowsRemovedByFilter": 156,
+  "buffersHit": 1077,
+  "buffersRead": null,
+  "planSnippet": "              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Bitmap Heap Scan on products product  (cost=492.85..4518.55 rows=1711 width=32) (actual time=1.523..3.087 rows=798.00 loops=1)\n                    Filter: (status = 'active'::products_status_enum)\n                    Rows Removed by Filter: 156\n                    ->  BitmapOr  (cost=492.85..492.85 rows=2022 width=0) (actual time=1.434..1.435 rows=0.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_name_trgm  (cost=0.00..150.91 rows=10 width=0) (actual time=0.075..0.075 rows=0.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_short_description_trgm  (cost=0.00..168.27 rows=1006 width=0) (actual time=0.685..0.685 rows=954.00 loops=1)\n                          ->  Bitmap Index Scan on idx_products_description_trgm  (cost=0.00..172.39 rows=1006 width=0) (actual time=0.674..0.674 rows=954.00 loops=1)"
+}
+
+--- D2-rare-name-only count ---
+{
+  "label": "D2-rare-name-only count",
+  "planningMs": 3.623,
+  "executionMs": 0.425,
+  "indexUsed": [
+    "idx_products_name_trgm"
+  ],
+  "scanTypes": [
+    "Seq Scan on designers",
+    "Seq Scan on categories"
+  ],
+  "rowsReturned": null,
+  "rowsRemovedByFilter": null,
+  "buffersHit": 59,
+  "buffersRead": null,
+  "planSnippet": "              Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n              ->  Seq Scan on designers designer  (cost=0.00..43.00 rows=1000 width=20) (never executed)\n                    ->  Bitmap Heap Scan on products product  (cost=150.91..189.79 rows=9 width=32) (actual time=0.107..0.107 rows=0.00 loops=1)\n                          Filter: (status = 'active'::products_status_enum)\n                          ->  Bitmap Index Scan on idx_products_name_trgm  (cost=0.00..150.91 rows=10 width=0) (actual time=0.104..0.104 rows=0.00 loops=1)\n              ->  Seq Scan on categories category  (cost=0.00..30.00 rows=800 width=16) (actual time=0.012..0.148 rows=800.00 loops=1)\n                    Filter: \"isActive\""
+}
+
+--- D4-default catalog ---
+{
+  "label": "D4-default catalog",
+  "planningMs": 3.47,
+  "executionMs": 0.158,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": null,
+  "buffersHit": 87,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.98..10.18 rows=12 width=24) (actual time=0.032..0.108 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25059.58 rows=85070 width=56) (actual time=0.012..0.029 rows=12.00 loops=1)\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.29 rows=1 width=20) (actual time=0.002..0.002 rows=1.00 loops=12)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.29 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=12)\n                          Filter: \"isActive\""
+}
+
+--- D4-inStockOnly ---
+{
+  "label": "D4-inStockOnly",
+  "planningMs": 3.549,
+  "executionMs": 0.167,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 2,
+  "buffersHit": 89,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.98..19.16 rows=12 width=24) (actual time=0.033..0.115 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25484.93 rows=28357 width=56) (actual time=0.015..0.039 rows=12.00 loops=1)\n                          Filter: ((\"totalStock\" - \"reservedStock\") > 0)\n                          Rows Removed by Filter: 2\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.002..0.002 rows=1.00 loops=12)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.30 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=12)\n                          Filter: \"isActive\""
+}
+
+--- D4-featured ---
+{
+  "label": "D4-featured",
+  "planningMs": 4.092,
+  "executionMs": 0.376,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 130,
+  "buffersHit": 211,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.98..110.25 rows=12 width=24) (actual time=0.037..0.318 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25059.58 rows=3570 width=56) (actual time=0.018..0.229 rows=12.00 loops=1)\n                          Filter: \"isFeatured\"\n                          Rows Removed by Filter: 130\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.34 rows=1 width=20) (actual time=0.002..0.002 rows=0.83 loops=12)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.32 rows=1 width=16) (actual time=0.003..0.003 rows=1.00 loops=12)\n                          Filter: \"isActive\""
+}
+
+--- D4-category descendants ---
+{
+  "label": "D4-category descendants",
+  "planningMs": 4.316,
+  "executionMs": 0.182,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 5,
+  "buffersHit": 86,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=1.99..14.90 rows=12 width=24) (actual time=0.050..0.129 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=1.43..25485.94 rows=46801 width=56) (actual time=0.031..0.057 rows=12.00 loops=1)\n                          Filter: (\"categoryId\" = ANY ('{f1011f0c-13ac-dbfb-54d4-0a47613e02f3,5ff6249d-863c-9d64-395d-280d35a600b3,3d1c218c-824f-1c2c-f767-732d832e7673,3767d083-0a4e-86aa-d33a-0d81a98068f9,ab4bf6c6-dd6f-5931-f9b7-38d1a4b4e1c6,a17809cd-d881-b5a8-b2c2-2c15ab349ac5,8baa7d1a-15d5-4cd5-53fa-c8ff2d61ec53,7b25cb3f-a057-476c-6e75-56605181383f,dc7b09eb-56bb-1213-09e5-31a4a6dd5fb5,233fd235-5744-5cfa-6832-6316afc3eee1,6c887b8f-9209-a4d0-a11d-c58bf798086f,71f7bf26-f9f2-7685-b188-5fc638507378,3e86ecef-5f32-2138-a91c-71e5ac5693ee,6ab19148-9ff5-265f-0a5b-1e7c28ebf253,66319a42-b9bf-c5f9-d72e-9feba0bdeffb,a7ba5925-2c68-696e-534d-91ac3826d806,62011bf6-e5eb-bf3f-0dee-22a8decd3920,aa51e1ad-c61f-ae0f-b1cc-d76a2acb2c70,721670b5-a6ee-e0a5-9bfd-f7278e296c78,7cc30d47-f8ca-6fe6-630d-ff8722794d2f,9b650b3b-afa1-c134-094b-58bea8193139,f7d2205e-012d-6444-5d7e-da1ea3ddb63d,621f0854-5f92-111a-75d4-d60678caab70,d4a81678-070a-0da6-9851-ecc41a49fc05,3b412318-c15e-90a0-bc90-5f9c9d709cb8,fefe1e20-dd7c-4317-2b8c-881a13813ff1,01f82915-72f5-41a7-ddcf-3f28b7fbecf0,2a9ac47f-683e-df30-17f8-c36064958efe,570f23c1-0e09-8da0-58ff-683f9f144aab,a5f236c6-1dce-cba6-4d2f-2bf14a3dfc58,d3f70ae2-3306-f9c0-5acb-2f29199eaf1c,c6680c0d-a45f-a361-381b-9a17211b2b65,a62493a4-ed47-0b4f-24b7-5c6e6b85df8e,2ab4a40f-08c9-3e45-1655-acddc36b3f1d,1a144c04-e343-284e-3211-dead171b27d7,b4a5e0b8-d8c4-b1d9-5c7c-06fba218d460,e734da97-cdc7-b375-6670-d5eb4dbfe244,bbbc5957-568c-3bbb-024c-319113bc271c,fda620e9-c7a6-aa99-5821-b74406b0edd5,628943e9-5937-ced7-9cb5-609a3c46efe0,4c1dbedd-cbdf-0907-e50e-10e2ee08800d,20e64dc8-94d9-eeaf-c957-e62f20f726f2,6f8239f2-4320-805a-2e63-7c07a2947046,863bda46-262a-aef1-a5e4-cfb61f7abc84,90485ae4-b25c-a656-4472-69e2fc787482,d7af681b-87e4-46f9-33ce-2ebf918610fc,20e636c9-8070-6120-1760-6c2935017772,2028e0c4-72cb-2959-3013-0a38bc6fb36e,2566a268-34e1-d5bd-65ee-7e42c0ee86d9,bc5d6754-3eeb-c2b4-dd0f-e142bd411a1d,e95b4b4f-2625-1516-cce8-7972cff3d0b8,390c97e6-38b1-dc40-fe71-1eb5878dd36b,bd79b72c-99cb-6b9f-ddc2-dd3aabd83c78,f0d28e90-57cc-bd99-b819-5df6dfeca435,ad4b54ce-e6bc-626b-b524-86a24f17b2bb,3cc05fe9-ba70-66b7-c66e-2d98c122bb9f,97d0284b-50d5-8bd3-fab9-a3544c5248ed,0010e42a-a1a4-158d-025d-7a68984d7daa,db173f63-4fd5-933b-9cf1-3f342e5a4aac,c1a61f52-9566-b30a-621b-65e17594c4bc,2b5fdac8-82f6-db60-f36f-0a84f2aa43b3,f026b080-f1c5-2d6a-2574-8888eeabf39f,9b8eaf27-438d-0e12-92e4-de4ae219ecdc,ff396784-40a7-ac67-0cff-a600089909d2,4845b182-2c12-a0cb-c605-c044e37d6b31,5f2dea38-bddc-6a58-cb81-c5d9add7ee24,24f27d4c-ef44-a29f-e8dc-efa50dd022ab,21399f56-da86-831a-8e66-371cbff4c7cb,01cbd5ce-9239-789a-c218-bc94396990d8,3135b08f-c99b-3b3f-0681-175345f7a082,382a882b-5254-2bae-5ab4-5813c32e4975,b0703559-dd94-2e1e-b35a-4641365a6a44,2b9e798f-8725-8e59-cdfb-0e8e5a5ea1fa,5d86247a-cd5a-3c10-672c-22d4dea49e50,55a3f190-6eb7-53a7-f4e6-21ce29182b63,dfcded8b-ea37-0316-477b-ac23d1696bf5,12cfabf3-b44e-0c09-68f5-418903156ebf,eab5922e-66b8-f171-f299-b8ae88867b27,907837d4-f341-a811-482c-ca3ba3bf3e08,21a64dbf-dace-7afc-89aa-4b002c3297ef,155df285-ac4d-b57e-350f-25cb3a2b84ed,5091cb43-2b85-9a90-2466-a64ef8b613e8,e8e41163-a65e-bab5-54bf-c13e383b11c0,e8c2734c-f206-44cb-f208-cda9f48e2d1d,16153bd3-a17c-c770-f07f-c2bb75ab90a6,ae76ed2b-0e57-3967-b847-ef346668f1ac,7ee9bd99-dccc-c999-1502-acff5d9f8e3a,cbbc76a7-3243-597c-68a9-7d6f3264b31d,752e61bb-513a-8c59-9cd6-3373f4fcc89a,5b44dd02-783b-573a-39fe-100be3818621,059f62db-cf33-5707-1d81-1677ce260ac4,3626abcc-05a2-e3b7-0797-66299ff09df6,23d76dd7-59f1-5ff3-b23e-968a29fe85ab,5afbee5c-92a5-c9ab-753a-b46376b170fa,af798ab4-9019-1643-aa2d-a75c713258c0,0920d71e-c47b-fe25-3a7f-ead9f64e3de6,23f6faa2-841d-611f-ed66-156453cdf066,6e7b2995-59a4-c06b-3c2d-4ce6ee0e5494,f300d13f-9c4a-3b4b-2d28-d691efa660a4,1caa1faf-880a-3c92-4245-4cb7ffc48e77,1cb97f9c-be24-4a46-d527-892999dbc740,5be25e7a-08df-3135-6f71-c8885ec95b34,0a0ada85-df52-a9d6-98b0-5f7073812530,3958c7c1-fd5c-b7e9-240f-cd962ccec33a,46bacce3-875a-94a5-bcb7-f5c10e2379a8,ff62a07a-59c5-17bf-a357-6f223d2458d3,64a38057-faa0-7666-05ed-a7b662c9c9db,e1c342ed-4817-0206-c91d-9708a74b2881,2047a8ad-97d3-05e8-7bcd-f0e499b03d25,86511abd-0843-49e3-63cc-51c09ed95338,594a8796-7d83-d156-f88b-292a3b53a4bf,a0a1c8fa-0c82-a728-19a8-77b99f274842,a380d8a5-133c-eda4-287d-6f4bc2a99517,6ac2b941-cfc5-d68b-b8c0-e46f6e1eac90,3abda3bb-01c3-fd90-7a8a-16bd6753728c,4b31a4a4-e7ef-f447-f1ec-7433aff42602,a9326b71-5e7c-6fe2-82de-874c767aebdb,587faf7e-03fe-026f-248f-49d1506ee8ca,b51ae807-4253-cedb-785d-181fe5eb451a,b1d9f12c-319f-c2bd-c6f2-c301cc44d249,c9d5da66-2479-6413-0336-4b67876aebcf,3addce2d-188d-3791-1654-38b01d331a6a,6eb159ee-ee19-a29c-f003-2a6ed423bfb3,3cf5b7b1-9cc4-706b-e834-3a88cc6a4b23,17c727a3-ff46-7bf7-94b0-c427a8dcc9d2,66346f72-fd8b-ee1d-63bd-d7d2f93c4076,b550545e-eb68-a592-031c-bd32b15182d8,b0bbdea6-6006-936e-10d8-3cde276dc168,3ed66f4d-cd51-d5bb-27c0-d772806848fe,4c572c9a-6b50-bab5-3cfe-d546d76f9c12,5e6db0e9-015f-7bda-9cc1-9b5d607fd73a,e830ee3f-daaa-6ab0-ec62-bee0e1fef5ea,4f203360-cb86-a335-459c-df4ccd015a3a,5035d3f3-74f2-67ea-3a23-33ad2220869b,0c5404dd-e038-792f-3c4c-aa39c6fa6b2b,3890db3b-a45e-c86b-492c-3e92b640511f,2cd22a3d-7311-ede2-494d-1e9552f4163c,3dadcd02-e5fd-213a-9f21-6fed2681bba4,1abfd32b-43b7-7e05-ae25-e35c102bf9c7,92b6e3de-edf3-0b34-82ff-448b4a9636c0,833cff8f-688f-daf6-f217-cade93fa1d03,96b8dbf3-da5b-c725-301d-19ec9ca8905c,280b962d-1e30-35e2-c81a-4d6c38b3a83d,42664d26-ce9c-eb3a-a852-330272f81791,d6029638-fd7d-5074-8b2f-d3287b59694a,782bba38-c779-5afa-2832-d993e61d99ff,c25156a8-c1ee-3a30-1c81-30c0a8488158,bc210390-34bb-c257-229d-90aa8a5c3e01,ee3c2fbf-dfa4-8651-0530-41c1343e9e32,a14f5371-9c8f-f0a6-426c-e2150cd7493e,9b4e1a76-be26-6429-3bbd-b3a5500bd897,79d1bafc-61c8-d37a-6879-17064823d167,d99b402d-5df6-957a-ab62-724e8417b1a8,a05513a7-687f-bfb1-93fb-c9b3d2812ef8,c2bbac20-60a8-55f5-c783-c1b09534795d,e52fa0cb-77b7-ac2b-fe14-f97e3f0df5a5,579d2078-db6b-0241-9e61-95dd4cde50b1,5d5ae651-b4cd-5ac8-17b6-dc2d3d224eea,1076f9bb-9748-e0ff-8b9a-b0cfa35621e9,3c5309cd-b2da-fcb2-b8f5-b91e529e1e36,7e46f39c-9474-bb0b-5534-2febe3c3f87f,f86886e0-9f5b-0061-90b4-52cea4cce8a9,3e418e43-7182-daf3-027c-fa26bd03904d,06cf8a0f-ad1a-449f-4d96-06b7710a7f8a,dc572eea-c009-88b3-b316-d57f6ff9e4df,cc2b04ee-69dd-65ca-12d3-24e16bcd61dd,2ce8aa6e-9df9-afeb-05cd-60425e54f5f1,da32fe23-d5b8-4487-3e5d-1f599e624728,a0f242d1-337f-08ee-96bd-04833f9173f8,1db7d5a1-44ac-37a7-7376-af3b3b74abe4,e1c4dd1c-7acf-a1fb-8026-8e4978acca93,3b08db2b-4ab7-fb7e-c66c-eac948bb76be,7bd71209-6609-ea48-60f6-d875bfb63e2b,65d3140d-67a0-ccb4-0871-aca375a00ec7,a622aaae-3eb5-1eb6-032c-3fc354633f0f,9fd91ebc-0586-7baf-4a71-b2b952cf7264,c61c6ff5-fcaa-6700-4990-ccd88c392a28,2b90be60-8d9a-1519-934a-c50b9f9d8ffc,4e34598c-f6f6-3db7-4618-d3dced4ad185,5ea6b57a-ee44-6bf6-411a-cff5d12f10c1,75dc4a07-6933-18bd-afdb-9e9f49400660,095422d1-bf77-99cd-cd55-e60e810e1964,0a2471ea-95e0-033d-e9c2-b4b6fc106e70,a5071b98-3213-a499-810b-44aa9fb0a054,4dde3452-4793-83ab-03ff-416dde82dc00,7aefdc4a-1a93-a2df-25c1-7e3c21e88623,1f768d90-14c2-564e-ea02-04ac1e18dc05,f350c7fc-e179-bd48-b210-67789edf216c,568757c7-dcd4-2356-5296-277febb3ff7c,4b0f923f-d172-61ae-6ffa-719d770d87f5,651d501a-3172-80ca-09bf-d42370e11835,c5e60599-18d5-30af-2d68-097212a3562e,d0dc8863-59de-f28c-83bd-fbb6ab423ead,42f07a56-30e2-7102-57f1-27b749994ef2,61b5cd81-6aca-61b9-0753-9fa8bca6b1b1,b51ba72c-f8f0-b067-daca-edac0919e9a9,0f301cdf-1403-9aea-d578-ac297c0fae1b,516b41dc-816a-aedd-07fc-495bd38937eb,6b5ea31e-993d-95b2-2a66-21bc9a55eb95,0e8ad7b9-6024-e8e7-79ab-d7173a7bc62c,0f395425-2797-fcc4-a154-f1e0fd5aca1a,6d1d7ddc-2eea-b3c4-ee43-c91ae95c4bca,11d431b0-63fc-6387-a526-abf57f60ce51,2f388f9d-a6ce-09db-6baa-defca787537b,4c0690c6-9bf0-d472-870c-e2c33f5c3d78,12b17c60-d2df-fbf8-a2d1-3025783c675b,b9a8eb55-5e29-77fa-1c3c-30ceaf3e8563,ad0dd9ec-55f3-38bc-e33a-9989ff1db0f5,89909233-6f34-7697-6951-257b7caeefc9,2d3109bc-a422-9d4e-388d-27fb95b53713,cb678c34-d006-ef80-dbea-c6d584448736,48afa401-8aee-fa15-1750-276b9848f415,1db5d804-0fd8-b2e8-2efa-460a7f041e91,f1920232-06f7-f935-d687-9be95513817b,0c59ccb7-3898-1443-1c96-c36adfa78d58,21d501ec-0eb1-91e7-30d0-52d4beaa5166,f944eefe-109e-f5d2-669c-70fb909ce4e7,4d819e39-ebd9-c6c6-e700-ed9564bf6584,c21cf35b-d9af-3ee9-ae21-d6d196dff546,b4782341-b656-f6b8-27b8-8e9137a46825,2fc3bc6b-b68e-7dbf-6bad-d8d97ec7f28b,0e6ac8a3-61c0-8ec3-d6bc-c2204ec64bcd,83cf6668-12be-1236-1d30-0d7a97de9b59,013842d2-5b26-8bab-da7c-a0f503e43092,4a8f8926-b2ee-a86e-8a61-188f9fdd9c0b,f0cf91fe-e998-e277-ae79-b49cf2611070,8f179c81-df92-ea59-5f71-f5c8cad9dc65,33d9a84c-5a67-1077-63a6-f1a4a5486a68,174256df-c701-37e3-d4c9-7add8d72bcdc,1e916545-5d27-4912-9d90-bc836fc445c5,0b4ab22e-7d7d-4c41-5a2a-2767458be0e3,3f591c9c-69a3-3311-61ca-6b38c60c0888,591bc76f-7243-f9be-8d0f-4f44c38eafa2,9d8e2af8-9e9c-6bb5-b555-ee0ae7f623ca,2d7087ff-692c-aadd-ecdf-f8be8cd3863f,4b1262d8-d699-c04c-0566-b78cfd48456f,378beb63-8d08-53fe-2759-065f7812f89e,40a2a8e5-14d2-0e1a-44d6-8a1a4b39ea5b,dfed2069-e222-9a15-b779-52633eb31d5a,05556525-c0f5-7214-f8eb-8e8ccbeecd68,b1681dce-1567-12e7-ccd1-e6476607e39c,cd39b0db-d969-a5a6-2cad-9a203e763d5a,549c9523-4982-8784-6b8d-20967c05c6b6,172ff659-f90d-bbb7-ebf7-ae2b56a42ded,4fe0225c-a2c7-bda5-9fd0-6d14c4a0a932,630e2ccb-b6e0-f7b5-ad54-1d6c615dfec2,a9d7abd3-f63c-0519-0ec4-bf6b94a6df86,d0453935-e5ad-a46d-b1df-e94eda86b5ab,fd7f0d8a-b21d-14c6-c563-3f6c0eaf069c,89115535-9bdc-6a31-1e0a-e1966818c1a1,746f8854-da47-7e95-e0fa-298b9dc8645f,99d069bc-4bc1-a416-ef4b-0ba4d294d4b7,7e28a917-4bd6-b931-9ee2-7c3ff33c620f,2e51dabb-63c3-0f36-8891-52dc10fcddad,62ae897d-ea4b-100d-14ac-b0e7ad3574eb,460a1831-4ef1-6383-a0bd-33a6fb344520,ee4efdb2-6ee6-f011-81bf-56e6d4f07984,41bf8652-7de1-f30a-b4f5-d17d50766763,899b98fd-0720-dde9-e9ac-ce2da0d7bbf0,d72be025-bb72-5832-44b7-5bf61b956bdc,94bf2ce1-a8dc-296f-3b43-087d9cbec310,0e347fe0-f409-cf50-3533-2f820a83521a,5eee4265-1934-5001-d893-d318902b68eb,00c6f746-7bdf-0ee3-a3b5-ca0be9ed33e9,ddd9b6bf-ca88-8ba3-4ac0-f78d7da0630f,3a857952-e5ae-c55e-80d8-8d2b1632ab08,c261dafc-9262-0f99-dc33-f44da867df76,4c670d7a-0801-cc7c-c328-f672436abc05,503e79c3-5a22-b8d2-23fc-1cbfe23f5c3d,f32c0fe5-ed29-a2dd-a4bd-1cf2d5b95531,6ee28ed4-6ca2-a433-cfc0-9572d5f54933,c6029e9a-a600-3455-3c14-f5018c2d8be2,0fc91d7a-ebd5-dbbb-bd3d-bfc0f05bba88,63df3398-30eb-d05c-74f5-0fe4bda10d87,bbf2a70c-cff5-9d16-0d6f-7d0786a0ca84,8846eedd-3ec7-107d-f6e8-0f81afb81a8b,d2a5815e-3576-a685-8c51-dff497adaa3a,b6391426-5c42-38b9-d323-b21fe3928a64,878d43ef-b591-d063-2536-fe1e265878a3,df3b43ba-712f-aea4-92bf-013953559c5f,71263b74-b97d-5aec-3089-aca4789cbab8,78ada5d8-18a0-56a8-12af-5165c0409b9f,85ba0db8-9fe8-6534-3513-21135921c266,549738e3-98fd-274d-5ebc-44d59851a30d,e6cb5749-f350-2d85-b099-036f79aa30a0,f925ca7c-3780-9203-d3f7-3cf4401f8044,e7d2d532-3b10-bb48-992a-7950dc4a352d,0e6e30c2-ba40-d3df-9221-95969f936b6c,15c0eb36-4e3b-675f-0fe8-0bf1649728f7,a878b64f-4430-d38d-af5c-931303642d97,159d7163-7df8-78dc-0472-e8868e397070,7d5e833d-e75f-9398-43f4-7c468d77a727,3384d3a4-d6f9-cea3-589b-968438ae1ec8,6fcd68a6-9893-119c-ab4f-b04951a11c53,4d87a8ca-9980-a3ef-f833-eb7311779911,a7066fc1-a2c0-dbe5-3ddf-5ce98f7e89dc,ef3cf171-056b-b199-b628-cdd8c3182ae9,67971379-2ef2-2cf5-7639-b8238dca3f60,720f302f-489e-6efb-eb96-7a6183f17c2e,2d735c8e-a96e-3d63-696a-f7a236758e29,1b6a18de-af6e-791f-b4a5-e813793e04d8,354921d7-2d5b-9e49-9d36-d063f6e9a96a,d116959e-c194-1766-da3a-76bf0cd08c23,6ddada7c-cb1b-e06a-5a85-8af084e7dbc9,ff75fd5e-a3f9-0d18-7450-a54215267f89,a8a42e22-67be-1720-1df3-1e0e64b575d9,8fd089c0-07f3-3cde-5f26-998c2804590b,b41c79a5-b41e-8d1c-506b-ab4c2a0aeaec,a37b98e1-faaf-a26e-4495-37b7c23581f2,7566fbc3-e6f0-1e27-8bea-64fb3e09223b,d950b91c-c597-aa0c-1d30-aa93bc52bd4b,9a97194d-605f-c4cf-5976-8519de97a389,11e756c6-aa86-ce6e-106a-a6eab648afd9,89f06b46-6613-1f3c-a9bc-d9a22aa4680a,bd470d76-5b7b-c735-7746-c39298f4044a,e86cc377-a8fe-c044-aabb-a9d52e80e7cc,d8824797-a2cf-fd48-b321-df56de4eec03,74042e5a-97f5-7e9e-e413-477f2a73823a,d1f759ed-6f31-de63-983a-43289aff2315,fc06a23b-2ad3-7b81-f5e6-058b217851b7,e6878fea-947e-911b-bdde-4226b2c18151,48841fe7-a855-e31b-9fce-64cdc36a7622,25cc31d9-35ed-f8e9-df55-49690c807374,ff831053-ea37-58b9-3777-c98032cc0e12,25d9dd4d-a167-19a2-c93c-bc48e2793f19,22356211-7540-ada9-d9e4-6c6961e084ed,20f6b9ba-794c-4a52-e116-00bec7c6e711,c5a06fd9-36d5-e05b-7217-9fd723298494,7d9d80a5-1afa-9595-7cd8-68c27fbf7350,d1062f69-1dac-fa86-733c-0f0a531be0e5,10f2adcc-83ce-a976-457e-a02c7b0f54b0,c6ac7a22-01ce-c098-6ef7-21e32755899d,b9d69940-16c0-d828-7e24-46a94387faab,0301f958-8d29-9d4b-aa7c-fd26065fd581,02be98a5-7e93-2871-012b-026f19eba40e,c4657838-fc80-43fe-eedb-e5d508e480a0,84c231a8-7731-cb0f-7fb1-dffd15e0fa5a,3664dd42-4f93-c1a3-6c9e-1a91f874356c,cc02f623-068e-1b18-6bd7-3a6796e9c46f,55561355-2b8f-eb54-c14b-ffb47a7ae076,92da0b26-89d2-8da3-35b4-0e484c0e06ba,38f6f696-74cb-9b0c-861a-5d622a2929fa,c22f3619-12b0-d312-2293-feb5310bc44a,d86f95db-506b-b805-6001-69f07a1ea823,dedac84b-3c17-4b00-1fda-29dacb9101a0,21f5f2c9-f8ef-f42e-9364-fa958f93a3c6,2a8b45a3-fa4b-d31b-859e-7139e7fad096,730359c9-570a-6ec6-ede3-239e276ed3b7,bc839af7-bff5-dcf3-dba4-88400a378bbf,e2743bf6-e680-6a8a-8b3f-01a232a16682,0467f64c-1952-ae72-23c5-e4cd9548aad2,3f2b488a-a057-1c46-e24c-5c85c6c11337,9e50f449-8a79-c7bb-a371-2c82b30bdcf1,e202c991-eb9d-a0ef-5591-d1dcd0149931,e222cf60-47ce-2f76-379f-70fb2f83199e,1ce79aaa-c614-2f32-7bf2-fe88b9c7a101,a6d4c7bb-2a46-9b48-bf91-c0d608548ae9,7991ba74-95e7-1be8-8127-5d2240f87547,46198218-5094-7091-259d-da664eaff927,2e0f0494-ddf4-ae73-55bb-b86baf08046f,592a19c2-5bfa-f275-5b86-ab5ce904e86c,48be3af6-2882-921b-a4d1-cfe155c82267,bd20c7bc-7ad8-6995-dd01-005ff2551ffa,26afcf6e-0bd7-c197-370d-221a3dccee9c,358306da-e1f5-f13b-2e9a-80bfbaec6266,fc463884-48a8-fa0f-3efc-f15301a6499b,95686ba5-7e43-a832-2628-ef4b97c2d7c2,9b6e613d-42e9-b9b4-7892-53b9ab9f41f5,7c36095f-3aaa-c5e0-fd3e-f9c184dbf56f,443b2ec3-55c5-bbb0-6483-56e95f6521b3,fe7a3f23-fd9b-53dc-cd0e-ba1e656109d0,2d681efc-2e48-216d-b79c-c9566fe6eb95,508368df-c005-00f2-9c19-0777fa0d6abb,a83d8d11-399a-75d0-feb3-1ec9ec9d8923,74e02642-95d4-c442-11ef-be0a73bcff68,33094c4c-9e0f-ddd1-e820-6584de882307,25440849-209b-7ba9-4120-26e6e461a418,60d37942-e564-2e1a-8f72-688a70d19d3f,33ce1aa9-18cf-228e-4592-3da21cef5e9e,cc5e51c4-6b6e-072a-84cf-767815fc0f6c,961d6799-d889-c595-5d36-0ee771de90c2,2367e20d-1d17-89c7-c384-1b2dc3d13a64,b39fe1ba-2ba6-d525-07c1-b8dfb795ca40,4cd6e208-b1ad-8fd8-7449-557a2078ef68,5f8be259-371c-9084-ab7c-b25e9488c8da,5b7182a9-6d9d-c8f4-0fcd-4ebc1eb1849c,485e9edf-309a-614f-bac0-83ea58b17644,02ed19c1-985c-aeb7-1ad9-b251c7e61cd4,70a3d886-6247-2a80-b2a2-38732c1d4503,e9ee33c3-fbc7-534a-174e-dc21858eb064,fc61b49e-6cb7-5c07-bd1d-1b2cce8e44a5,963ac8cf-6eaf-a097-1657-2607f87535f2,e7f9e166-6574-e91b-b8c0-ec69c2c74728,2a905501-cc2c-4110-ff34-9394067ff098,e81d78ab-b27c-3c50-eca5-4e64c9f3e566,87b6a118-87c7-9aae-9eb9-aaedd847b60b,8bda621e-2767-2ae5-602e-4db30ef95b83,54c4007f-9195-2da6-79d0-21289f3674ed,3a99b8be-0060-2ad1-c05e-880695203fcf,b77c9fb5-0782-4792-09eb-463dc98ad506,d43ea1c7-50d4-0045-00bd-162db2318716,3515f93e-8d12-8bca-4277-88d86422e212,eb208b8f-8ad9-10ad-b5eb-9b0331b69361}'::uuid[]))\n                          Rows Removed by Filter: 5\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.002..0.002 rows=0.83 loops=12)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.29 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=12)\n                          Filter: \"isActive\""
+}
+
+--- D4-search agbada ---
+{
+  "label": "D4-search agbada",
+  "planningMs": 9.776,
+  "executionMs": 0.294,
+  "indexUsed": [
+    "idx_products_active_created_at_id",
+    "\"PK_38c170218ece7d5ab52dcf86658\"",
+    "\"PK_24dbc6126a28ff948da33e97d3b\""
+  ],
+  "scanTypes": [],
+  "rowsReturned": 12,
+  "rowsRemovedByFilter": 26,
+  "buffersHit": 113,
+  "buffersRead": null,
+  "planSnippet": "Limit  (cost=0.98..15.39 rows=12 width=24) (actual time=0.053..0.230 rows=12.00 loops=1)\n                    Filter: ((product.\"designerId\" IS NULL) OR (designer.status = 'approved'::designers_status_enum))\n                    ->  Index Scan using idx_products_active_created_at_id on products product  (cost=0.42..25697.60 rows=39807 width=56) (actual time=0.029..0.139 rows=12.00 loops=1)\n                          Filter: (((name)::text ~~* '%agbada%'::text) OR ((\"shortDescription\")::text ~~* '%agbada%'::text) OR (description ~~* '%agbada%'::text))\n                          Rows Removed by Filter: 26\n                    ->  Index Scan using \"PK_38c170218ece7d5ab52dcf86658\" on designers designer  (cost=0.28..0.30 rows=1 width=20) (actual time=0.003..0.003 rows=1.00 loops=12)\n                    ->  Index Scan using \"PK_24dbc6126a28ff948da33e97d3b\" on categories category  (cost=0.28..0.30 rows=1 width=16) (actual time=0.003..0.003 rows=1.00 loops=12)\n                          Filter: \"isActive\""
+}
